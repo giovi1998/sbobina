@@ -54,6 +54,7 @@ In assenza dell'opzione vale l'impostazione «Migliora l'audio dei file» dell'a
 | `GET /api/sessions` | elenco sbobine; parametri `q`, `subject`, `tag`; restituisce anche `facets` (materie/tag con conteggi) |
 | `PATCH /api/sessions/{id}` | aggiorna `title`, `subject`, `tags` (lista o stringa separata da virgole) |
 | `GET /api/sessions/{id}/keypoints` | Punti chiave automatici: `index`, `segments`, `start`, `end`, `text`, `score`, `reasons` |
+| `POST /api/sessions/{id}/prepare` | Prepara tutto in locale: tag suggeriti se mancanti, confronto automatico se c’è un PDF e manca, conteggi di studio (nessun LLM) |
 | `GET /api/sessions/{id}/context` | contesto in JSON; `?format=md` Markdown pronto per l'AI; `?format=outline` bozza di schema |
 | `GET /api/sessions/{id}/audio/download` | scarica il WAV della sessione (audio migliorato se `audio_enhance` è attivo, altrimenti l'audio semplice) come allegato |
 | `GET /api/sessions/{id}/schema` | schema a frecce della sessione (modello JSON editabile) oppure `{"schema": null}` |

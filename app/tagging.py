@@ -22,6 +22,7 @@ parlare parlo parla parliamo parlato dicevo diceva diciamo avevo aveva avevano a
 forse probabilmente praticamente sostanzialmente effettivamente semplicemente chiaramente ovviamente naturalmente evidentemente possibilmente
 minuto minuti ora ore secondo seconda terza ultimo ultima parte parti
 esempio esempi volta volte tipo genere specie insieme livello motivo ragione problema problemi cosa cose
+dell nell all dall sull dell uno due quattro cinque sei sette otto nove dieci cento mille
 """.split())
 
 
@@ -41,42 +42,38 @@ def _words(text: str) -> list[str]:
 
 
 def suggest_tags(session: dict, limit: int = 6) -> list[str]:
-    """Restituisce fino a ``limit`` tag (parole o bigrammi frequenti)."""
+    """Restituisce fino a ``limit`` tag leggibili, partendo dal titolo."""
     if not isinstance(session, dict):
         return []
     limit = max(1, min(int(limit or 6), 12))
-    title_terms = set(_words(session.get("title") or ""))
+    title_terms: list[str] = []
+    for w in _words(session.get("title") or ""):
+        if w not in title_terms:
+            title_terms.append(w)
 
     all_words: list[str] = []
     for seg in session.get("segments") or []:
         all_words.extend(_words(str(seg.get("text") or "")))
     single = Counter(all_words)
-    # Unigrammi ricorrenti (almeno due occorrenze, non solo una volta).
-    candidates: dict[str, float] = {w: float(n) for w, n in single.items() if n >= 2}
-    # I termini del titolo (spesso il tema della lezione) hanno priorità.
-    for w in title_terms:
-        if w in single:
-            candidates[w] = candidates.get(w, 0.0) + max(8.0, single[w] * 1.5)
-    # Bigrammi adiacenti nella stessa frase (peso maggiore: sono più specifici).
-    bigrams: Counter[tuple[str, str]] = Counter()
-    for seg in session.get("segments") or []:
-        ws = _words(str(seg.get("text") or ""))
-        for a, b in zip(ws, ws[1:]):
-            if a != b:
-                bigrams[(a, b)] += 1
-    for pair, n in bigrams.items():
-        if n >= 2:
-            candidates[" ".join(pair)] = 1.6 + 2.4 * n
-    # Evita di riempire l'elenco con parziali dello stesso bigramma.
-    ranked = sorted(candidates.items(), key=lambda kv: (-kv[1], kv[0]))
     out: list[str] = []
-    for tag, _score in ranked:
-        tag = tag.strip()
-        if not tag or tag in out:
-            continue
-        if any(tag != x and (tag in x or x in tag) for x in out):
-            continue
-        out.append(tag[:32])
-        if len(out) >= limit:
-            break
+    present = [w for w in title_terms if single.get(w, 0) >= 2]
+    # La frase del titolo (se compare davvero nella lezione) è il tag più affidabile.
+    phrase = " ".join(present)
+    if 2 <= len(present) <= 4 and len(phrase) <= 32:
+        out.append(phrase)
+    for w in present:
+        if w not in out and len(w) >= 4 and len(out) < limit:
+            out.append(w[:32])
+    # Pochi concetti frequenti come completamento, solo se il titolo non basta.
+    if len(out) < 2:
+        ranked = sorted(
+            ((w, n) for w, n in single.items() if n >= 4 and len(w) >= 5 and w not in present),
+            key=lambda kv: (-kv[1], kv[0]),
+        )
+        for w, _n in ranked:
+            if len(out) >= min(limit, 4):
+                break
+            if any(w in x or x in w for x in out):
+                continue
+            out.append(w[:32])
     return out
