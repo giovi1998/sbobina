@@ -1,0 +1,18 @@
+SBOBINA — come aprirla
+=======================
+
+Doppio clic su:  AVVIA SBOBINA.cmd   (in questa stessa cartella)
+oppure direttamente su:  dist\Sbobina\Sbobina.exe
+oppure sul collegamento «Sbobina» creato sul Desktop.
+
+La cartella dist\Sbobina contiene Sbobina.exe, la cartella _internal e models:
+non spostare il solo .exe, sposta l'intera cartella dist\Sbobina.
+
+Le lezioni già trascritte (data di esempio) sono nella libreria:
+  %LOCALAPPDATA%\Sbobbinatrice\sessions
+
+Appunti, guida e report:
+  docs\appunti\          → appunti di studio delle quattro lezioni
+  README.md              → guida completa
+  docs\AUDIO_ENHANCEMENT.md → prova dei modelli e miglioramento audio
+  docs\TEST_REPORT.md    → risultati dei test

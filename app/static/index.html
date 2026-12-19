@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sbobina — sbobbinatrice locale</title>
+  <meta name="description" content="Trascrivi lezioni e registrazioni in modo locale: sbobine sincronizzate con l'audio, pronte da riascoltare.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/fonts/fonts.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" aria-label="Navigazione principale">
+      <a class="brand" href="#/new" aria-label="Sbobina — nuova sbobina">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40">
+            <rect width="40" height="40" rx="12" class="brand-bg"/>
+            <g class="brand-bars">
+              <rect x="8" y="17" width="3.6" height="6" rx="1.8"/>
+              <rect x="13.7" y="12" width="3.7" height="16" rx="1.85"/>
+              <rect x="19.5" y="8" width="3.7" height="24" rx="1.85"/>
+              <rect x="25.3" y="14" width="3.6" height="12" rx="1.8"/>
+              <rect x="31" y="18" width="3" height="4" rx="1.5"/>
+            </g>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">sbobina</span>
+          <span class="brand-tag">sbobbinatrice locale</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Sezioni">
+        <a class="nav-item" data-nav="new" href="#/new">
+          <span class="nav-ic" data-ic="plus"></span><span class="nav-label">Nuova sbobina</span>
+        </a>
+        <a class="nav-item" data-nav="live" href="#/live">
+          <span class="nav-ic" data-ic="mic"></span><span class="nav-label">Dal vivo</span>
+          <span class="nav-live-tag" id="navLiveTag" hidden><span class="live-dot"></span>REC</span>
+        </a>
+        <a class="nav-item" data-nav="library" href="#/library">
+          <span class="nav-ic" data-ic="library"></span><span class="nav-label">Libreria</span>
+          <span class="nav-count" id="navCount" hidden></span>
+        </a>
+        <a class="nav-item" data-nav="study" href="#/study">
+          <span class="nav-ic" data-ic="calendar"></span><span class="nav-label">Piano di ripasso</span>
+        </a>
+        <a class="nav-item" data-nav="ask" href="#/ask">
+          <span class="nav-ic" data-ic="captions"></span><span class="nav-label">Chat ed esami</span>
+        </a>
+        <a class="nav-item" data-nav="guide" href="#/guida">
+          <span class="nav-ic" data-ic="info"></span><span class="nav-label">Guida passo passo</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-job" id="sidebarJob" hidden role="button" tabindex="0" aria-label="Trascrizione in corso: apri">
+        <div class="sj-top"><span class="sj-spinner"></span><span class="sj-name" id="sidebarJobName">Trascrizione in corso</span></div>
+        <div class="sj-bar"><span id="sidebarJobBar"></span></div>
+        <span class="sj-pct" id="sidebarJobPct">0%</span>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-bottom">
+        <a class="nav-item" data-nav="settings" href="#/settings">
+          <span class="nav-ic" data-ic="sliders"></span><span class="nav-label">Impostazioni</span>
+        </a>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambia tema">
+          <span class="nav-ic" id="themeToggleIcon"></span><span class="nav-label" id="themeToggleLabel">Tema scuro</span>
+        </button>
+        <div class="privacy-note" title="Nessun dato lascia il tuo computer">
+          <span class="privacy-dot"></span>
+          <span>Tutto resta sul tuo PC</span>
+        </div>
+        <div class="side-version">v1.20.0 <span>·</span> locale</div>
+      </div>
+    </aside>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="view-root" id="view"></div>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div id="modalRoot"></div>
+  <input id="fileInput" type="file" hidden multiple
+         accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.webm,.ogg,.oga,.opus,.flac,.aac,.mkv,.wma,.mpga,.mpeg,.3gp">
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
+
+
+

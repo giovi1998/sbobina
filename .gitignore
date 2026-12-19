@@ -1,0 +1,54 @@
+# Ambiente Python e cache
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Modelli e build: pesanti e rigenerabili
+models/
+dist/
+dist-old-*/
+dist-next/
+build/
+build-next/
+build-next.log
+*.spec.bak
+
+# Dati locali e dati personali delle lezioni (non pubblicare)
+data-dev/
+data-backup/
+data-test/
+data-keypoints.txt
+*.log
+.env
+
+# Materiale reale delle lezioni: audio, dispense e confronti
+docs/confronti/
+docs/appunti/
+docs/screenshots/
+docs/example_transcriptions.json
+docs/example_diarization.json
+docs/benchmark_models.json
+scripts/make_appunti_schemi.py
+scripts/confronto_neonato_dispensa.py
+scripts/transcribe_examples.py
+scripts/apply_four_lessons_metadata.py
+scripts/benchmark_models.py
+scripts/make_dispensa_audio.py
+scripts/seed_confronto_sessione.py
+scripts/seed_schemi_sessioni.py
+scripts/diarize_examples.py
+scripts/test_comparison_api.py
+scripts/test_schema_api.py
+scripts/test_curated_questions.py
+scripts/ui_audio_dispensa_flow.cjs
+scripts/ui_comparison_flow.cjs
+scripts/ui_schema_flow.cjs
+
+# File temporanei/sistema
+Thumbs.db
+Desktop.ini
+*.tmp
+*.zip

@@ -1,0 +1,23 @@
+SBOBINA — sbobbinatrice locale
+==============================
+
+1) Fai doppio clic su Sbobina.exe
+2) Carica un file (MP4, MP3, WAV, M4A, FLAC, OGG, WebM, ...) oppure scegli "Dal vivo"
+3) Clicca una parola della sbobina per riascoltare quel punto dell'audio.
+4) Apri "Documento": correggi il testo, aggiungi immagini, scrivi con la penna.
+5) Apri "PDF" (oppure allega il PDF dalla home, insieme all'audio) per annotare le slide.
+6) I "Punti chiave" in alto segnalano le frasi importanti: clicca per riascoltarle.
+7) In Libreria assegna Materia e Tag (es. Biologia; Fotosintesi, Esame) e usa i filtri.
+8) Menu Esporta: "Contesto per AI" e "Schema di studio" per schemi e mappe con un'AI.
+9) Impostazioni > "Migliora l'audio dei file": Leggero (consigliato) alza il volume,
+   Bilanciato/Forte riducono anche il rumore (utili se la registrazione e' disturbata).
+
+Requisiti: Windows 10/11 a 64 bit, Microsoft Edge oppure Google Chrome.
+La prima apertura puo' richiedere qualche secondo.
+Sbobina controlla CPU, RAM, GPU e disco e sceglie i modelli adatti al tuo PC.
+
+Tutto resta sul tuo computer:
+  %LOCALAPPDATA%\Sbobbinatrice   (sbobine, documento, PDF, impostazioni, log)
+
+Modelli inclusi: Tiny, Base, Small. Medium si puo' scaricare dalle Impostazioni.
+Per maggiori dettagli vedi LEGGIMI.md / README.md.
