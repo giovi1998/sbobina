@@ -540,8 +540,8 @@ function renderGuideView(seq) {
     ['Tema scuro', 'Cambia l’aspetto chiaro/scuro dell’app.'],
     ['Trascrizione', 'Testo sincronizzato con l’audio, ricerca e correzione.'],
     ['Studio', 'Tre sotto-schede: Ripasso (Auto-spiegazione e Punti chiave), Domande (Punti da chiarire e Domande suggerite), Esercizi.'],
-    ['Documento', 'Editor libero: scrittura, formattazione, immagini e penna; si salva da solo.'],
-    ['PDF', 'Dispensa allegata, con penna, evidenziatore, note e pagine.'],
+    ['Documento', 'Editor libero: scrittura, formattazione, immagini e penna; si salva da solo. Con Penna → Gomma cancelli un tratto, con «Elimina selezione» il testo o l’immagine selezionati.'],
+    ['PDF', 'Dispensa allegata, con penna, evidenziatore, gomma, note e pagine. La × elimina una singola nota di testo; la gomma cancella i tratti.'],
     ['Schema', 'Mappa a frecce della lezione: modificala, salvala, scarica SVG/JSON o importa un JSON.'],
     ['Confronto', 'Dispensa annotata e tutte le differenze audio↔dispensa; compare solo se il confronto è disponibile.'],
     ['Riproduci / Pausa', 'Avvia o ferma l’ascolto. Spazio fa la stessa cosa.'],
@@ -557,7 +557,7 @@ function renderGuideView(seq) {
     ['Condividi su WhatsApp', 'Apre la condivisione di sistema col PDF; se non c’è, scarica il PDF da allegare.'],
     ['Dispensa con audio', 'Apre la dispensa interattiva: tasti ▶ accanto agli argomenti. Funziona anche offline.'],
     ['Tutto in uno ZIP', 'Scarica tutti i file del confronto in un unico archivio.'],
-    ['Pulisci / Annulla', 'Nell’editor del Documento rimuove la formattazione o annulla l’ultima azione.'],
+    ['Pulisci / Annulla', '«Pulisci» rimuove la formattazione, non il testo. Per cancellare: «Elimina selezione» per il testo selezionato, «Gomma» per i tratti, «Annulla tratto» per l’ultimo tratto, «Pulisci penna» per tutti. Nel PDF: gomma per i tratti, × per una nota, «Pulisci pagina» per tutta la pagina.'],
   ];
   const faqs = [
     ['Come faccio a sapere chi ha detto cosa?', 'Nella scheda <b>Trascrizione</b> premi <b>Riconosci chi parla</b>. Dopo qualche minuto (una volta per sbobina) ogni frase mostra Interlocutore 1, 2… e puoi filtrare per voce. Funziona anche per le registrazioni Dal vivo. Le etichette sono automatiche e generiche: possono sbagliare.'],
@@ -595,7 +595,7 @@ function renderGuideView(seq) {
       <a class="btn btn-soft" href="#/library">Vai alla Libreria</a>
       <a class="btn btn-soft" href="#/settings">Apri Impostazioni</a>
     </div>
-    <p class="guide-credit">Guida scritta per chi non ha sviluppato Sbobina · versione 1.20.0 · aggiornata il 19 dicembre 2026.</p>
+    <p class="guide-credit">Guida scritta per chi non ha sviluppato Sbobina · versione 1.21.0 · aggiornata il 20 dicembre 2026.</p>
   </div>`;
 }
 
@@ -2237,6 +2237,7 @@ function sessionStudyHTML(s, keypoints = [], suggestedQuestions = [], exerciseLi
   }
   return `${sessionBaseHTML(s, 'studio')}
     ${sessionStudyTabsHTML(s, active, counts)}
+    <p class="study-ai-note">${icon('info', 'xs')} «Prepara tutto» lavora in locale, senza un modello AI. Per un’analisi generativa: <strong>Esporta → Contesto per AI</strong>, poi usalo nel tuo assistente.</p>
     <div class="study-tab-panel" id="studyTabPanel">${content}</div>
   </div>`;
 }
@@ -4585,6 +4586,29 @@ const AUDIO_ENHANCE_LABELS = { off: 'Spento', light: 'Leggero', balanced: 'Bilan
 const DOC_INK_COLORS = ['#1f1c16', '#c2533b', '#d7a51c', '#2d6a4f', '#2f5fa8', '#8d3b8c'];
 const PDF_INK_COLORS = ['#c2533b', '#1f1c16', '#2f5fa8', '#2d6a4f', '#8d3b8c'];
 
+function pointSegmentDistanceSq(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  if (!dx && !dy) return (px - ax) ** 2 + (py - ay) ** 2;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return (px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2;
+}
+
+function polylineTouchesPoint(points, px, py, radius, scaleX = 1, scaleY = scaleX) {
+  if (!Array.isArray(points) || !points.length) return false;
+  const r2 = radius * radius;
+  let prev = null;
+  for (const point of points) {
+    const x = point[0] * scaleX, y = point[1] * scaleY;
+    if (!prev) {
+      if ((px - x) ** 2 + (py - y) ** 2 <= r2) return true;
+    } else if (pointSegmentDistanceSq(px, py, prev[0], prev[1], x, y) <= r2) {
+      return true;
+    }
+    prev = [x, y];
+  }
+  return false;
+}
+
 function sanitizeRichHTML(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = String(html || '');
@@ -4637,6 +4661,7 @@ function docViewHTML(session) {
         <label class="tb-color" title="Colore del testo">A<input type="color" id="docForeColor" value="#231f18" aria-label="Colore del testo"></label>
         <button class="tb-btn" type="button" id="btnDocHighlight" title="Evidenzia">Evidenzia</button>
         <button class="tb-btn" type="button" data-cmd="removeFormat" title="Rimuovi la formattazione">Pulisci</button>
+        <button class="tb-btn" type="button" id="btnDocDeleteSelection" title="Cancella il testo o l’immagine selezionati nel documento">${icon('trash', 'sm')} Elimina selezione</button>
       </div>
       <div class="tb-group">
         <button class="tb-btn" type="button" id="btnDocImage">${icon('image', 'sm')} Immagine</button>
@@ -4650,9 +4675,10 @@ function docViewHTML(session) {
       <span class="pb-label">Inchiostro</span>
       <span class="pb-swatches">${DOC_INK_COLORS.map((c, i) => `<button class="pb-swatch ${i === 0 ? 'is-active' : ''}" type="button" data-doc-color="${c}" style="background:${c}" aria-label="Colore ${c}"></button>`).join('')}</span>
       <label class="pb-width">Spessore <input type="range" id="docPenWidth" min="1.5" max="12" step="0.5" value="3.5"></label>
+      <button class="tb-btn" type="button" id="docPenEraser" aria-pressed="false" title="Gomma: passa sopra un tratto per cancellarlo">${icon('x', 'sm')} Gomma</button>
       <button class="tb-btn" type="button" id="docPenUndo">${icon('undo', 'sm')} Annulla tratto</button>
       <button class="tb-btn" type="button" id="docPenClear">Pulisci penna</button>
-      <span class="pb-hint">Modalità penna: scrivi sul foglio con il mouse o il dito. Premi «Fine penna» per tornare al testo.</span>
+      <span class="pb-hint">Penna: scrivi sul foglio. Gomma: passa sopra un tratto per cancellarlo. Premi «Fine penna» per tornare al testo.</span>
     </div>
     <div class="note-sheet" id="noteSheet">
       <div class="note-content" id="noteContent" contenteditable="true" spellcheck="true"></div>
@@ -4789,6 +4815,17 @@ function initDocEditor(session, notes) {
   if (fore) fore.addEventListener('change', () => { execDoc('foreColor', fore.value); });
   const hilite = document.getElementById('btnDocHighlight');
   if (hilite) hilite.addEventListener('click', () => { execDoc('hiliteColor', '#f5d34d'); });
+  const delSelection = document.getElementById('btnDocDeleteSelection');
+  if (delSelection) delSelection.addEventListener('click', () => {
+    if (!savedRange || savedRange.collapsed) {
+      toast('Seleziona prima una scritta o un’immagine nel documento, poi premi «Elimina selezione».', 'info', { timeout: 3000 });
+      return;
+    }
+    restoreSelection();
+    try { document.execCommand('delete'); } catch (e) { /* noop */ }
+    scheduleSave(60);
+    rememberSelection();
+  });
 
   /* ------ immagini ------ */
   async function insertImageFile(file) {
@@ -4855,7 +4892,7 @@ function initDocEditor(session, notes) {
 
   /* ------ penna (canvas sopra il documento) ------ */
   let scale = 1;
-  let drawing = false, currentStroke = null;
+  let drawing = false, currentStroke = null, eraserActive = false;
   let resizeRaf = 0;
   function resizeDocCanvas() {
     if (disposed || !canvas || !sheet || !ctx) return;
@@ -4902,18 +4939,36 @@ function initDocEditor(session, notes) {
       Math.round(((e.clientY - r.top) / w) * DOC_REF_WIDTH * 100) / 100,
     ];
   }
+  function eraseDocAtEvent(e) {
+    const r = canvas.getBoundingClientRect();
+    const scale = Math.max(0.1, r.width / DOC_REF_WIDTH);
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const before = strokes.length;
+    strokes = strokes.filter((stroke) => !polylineTouchesPoint(stroke.points, px, py, 18, scale, scale));
+    if (strokes.length !== before) {
+      drawDocStrokes();
+      scheduleSave(120);
+    }
+  }
   if (canvas) {
     canvas.addEventListener('pointerdown', (e) => {
       if (!penActive) return;
       e.preventDefault();
       drawing = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      if (eraserActive) {
+        currentStroke = null;
+        eraseDocAtEvent(e);
+        return;
+      }
       currentStroke = { tool: 'pen', color: penColor, width: penWidth, points: [docPoint(e)] };
       strokes.push(currentStroke);
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       drawDocStrokes();
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (!drawing || !currentStroke) return;
+      if (!drawing) return;
+      if (eraserActive) { eraseDocAtEvent(e); return; }
+      if (!currentStroke) return;
       const p = docPoint(e);
       const last = currentStroke.points[currentStroke.points.length - 1];
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1) {
@@ -4937,7 +4992,9 @@ function initDocEditor(session, notes) {
   }
   function setDocPen(on) {
     penActive = on;
+    if (!on) eraserActive = false;
     if (sheet) sheet.classList.toggle('pen-mode', on);
+    if (sheet) sheet.classList.toggle('eraser-mode', on && eraserActive);
     content.setAttribute('contenteditable', on ? 'false' : 'true');
     const b = document.getElementById('btnDocPen');
     if (b) {
@@ -4947,11 +5004,23 @@ function initDocEditor(session, notes) {
     }
     const bar = document.getElementById('docPenBar');
     if (bar) bar.hidden = !on;
+    const eraserBtn = document.getElementById('docPenEraser');
+    if (eraserBtn) {
+      eraserBtn.classList.toggle('is-active', on && eraserActive);
+      eraserBtn.setAttribute('aria-pressed', String(on && eraserActive));
+    }
     if (on) { try { window.getSelection().removeAllRanges(); } catch (e) { /* noop */ } savedRange = null; requestCanvasResize(); }
     else content.focus();
   }
   const penBtn = document.getElementById('btnDocPen');
   if (penBtn) penBtn.addEventListener('click', () => setDocPen(!penActive));
+  const docEraser = document.getElementById('docPenEraser');
+  if (docEraser) docEraser.addEventListener('click', () => {
+    eraserActive = !eraserActive;
+    docEraser.classList.toggle('is-active', eraserActive);
+    docEraser.setAttribute('aria-pressed', String(eraserActive));
+    if (sheet) sheet.classList.toggle('eraser-mode', eraserActive);
+  });
   $$('.pb-swatch', view).forEach((b) => b.addEventListener('click', () => {
     penColor = b.dataset.docColor;
     $$('.pb-swatch', view).forEach((x) => x.classList.toggle('is-active', x === b));
@@ -5015,6 +5084,7 @@ function pdfViewHTML(session) {
       <div class="pdf-tools">
         <button class="tb-btn pdf-tool is-active" type="button" data-pdf-tool="pen" aria-pressed="true">${icon('pencil', 'sm')} Penna</button>
         <button class="tb-btn pdf-tool" type="button" data-pdf-tool="highlighter" aria-pressed="false">${icon('marker', 'sm')} Evidenzia</button>
+        <button class="tb-btn pdf-tool" type="button" data-pdf-tool="eraser" aria-pressed="false" title="Gomma: passa sopra un tratto per cancellarlo">${icon('x', 'sm')} Gomma</button>
         <button class="tb-btn pdf-tool" type="button" data-pdf-tool="text" aria-pressed="false">T Nuova nota</button>
       </div>
       <div class="pdf-colors" id="pdfColors">${PDF_INK_COLORS.map((c, i) => `<button class="pb-swatch ${i === 0 ? 'is-active' : ''}" type="button" data-pdf-color="${c}" style="background:${c}" aria-label="Colore ${c}"></button>`).join('')}</div>
@@ -5032,7 +5102,7 @@ function pdfViewHTML(session) {
         <div class="pdf-text-layer" id="pdfTextLayer"></div>
       </div>
     </div>
-    <p class="editor-hint">Penna ed evidenziatore disegnano sulla pagina. Con «Nuova nota» clicca un punto della pagina per aggiungere testo.</p>
+    <p class="editor-hint">Penna ed evidenziatore disegnano sulla pagina; con «Gomma» trascini sopra un tratto per cancellarlo. Con «Nuova nota» clicca un punto della pagina per aggiungere testo; la × elimina la nota.</p>
   </div>`;
 }
 
@@ -5219,6 +5289,7 @@ function initPdfView(session, pdfNotes) {
       txt.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') txt.blur(); });
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'ptn-del'; del.textContent = '×'; del.title = 'Elimina nota';
+      del.setAttribute('aria-label', 'Elimina nota');
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         d.texts = d.texts.filter((x) => x !== item);
@@ -5270,12 +5341,29 @@ function initPdfView(session, pdfNotes) {
       clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1),
     ];
   }
+  function erasePdfAt(e) {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const d = ensureData(page);
+    const before = (d.strokes || []).length;
+    d.strokes = (d.strokes || []).filter((st) => !polylineTouchesPoint(st.points, px, py, 16, w, h));
+    if (d.strokes.length !== before) {
+      redraw();
+      scheduleSave(120);
+    }
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    if (tool !== 'pen' && tool !== 'highlighter') return;
+    if (tool !== 'pen' && tool !== 'highlighter' && tool !== 'eraser') return;
     e.preventDefault();
     drawing = true;
     currentData = ensureData(page);
-    const r = canvas.getBoundingClientRect();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    if (tool === 'eraser') {
+      currentStroke = null;
+      erasePdfAt(e);
+      return;
+    }
     currentStroke = {
       tool,
       color: tool === 'highlighter' ? (color === PDF_INK_COLORS[0] ? '#f2ce55' : color) : color,
@@ -5283,11 +5371,12 @@ function initPdfView(session, pdfNotes) {
       points: [normalized(e)],
     };
     currentData.strokes.push(currentStroke);
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
     redraw();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!drawing || !currentStroke) return;
+    if (!drawing) return;
+    if (tool === 'eraser') { erasePdfAt(e); return; }
+    if (!currentStroke) return;
     const p = normalized(e);
     const last = currentStroke.points[currentStroke.points.length - 1];
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 0.0015) {
@@ -5302,7 +5391,7 @@ function initPdfView(session, pdfNotes) {
     if (currentStroke && currentStroke.points.length < 2) {
       if (currentData) currentData.strokes.pop();
     }
-    redraw(); scheduleSave(60);
+    if (currentStroke) { redraw(); scheduleSave(60); }
     currentStroke = null; currentData = null;
   };
   canvas.addEventListener('pointerup', endStroke);
@@ -5316,9 +5405,9 @@ function initPdfView(session, pdfNotes) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    pageEl.classList.remove('tool-pen', 'tool-highlighter', 'tool-text');
+    pageEl.classList.remove('tool-pen', 'tool-highlighter', 'tool-text', 'tool-eraser');
     pageEl.classList.add('tool-' + t);
-    if (t === 'text' && drawing) { drawing = false; currentStroke = null; }
+    if ((t === 'text' || t === 'eraser') && drawing) { drawing = false; currentStroke = null; }
   }
   $$('.pdf-tool', view).forEach((b) => b.addEventListener('click', () => setTool(b.dataset.pdfTool)));
   $$('[data-pdf-color]', view).forEach((b) => b.addEventListener('click', () => {

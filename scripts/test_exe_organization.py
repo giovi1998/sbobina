@@ -37,8 +37,8 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h)
-        assert h["version"] == "1.20.0"
-        assert "v1.20" in c.get("/").text
+        assert h["version"] == "1.21.0"
+        assert "v1.21" in c.get("/").text
         c.patch("/api/settings", json={"file_model": "base", "audio_enhance": "off", "language": "it"})
         with open(ROOT / "testdata" / "formats" / "short2s.wav", "rb") as fh:
             r = c.post("/api/files/transcribe", files={"file": ("breve.wav", fh, "audio/wav")})

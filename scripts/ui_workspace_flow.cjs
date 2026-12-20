@@ -136,6 +136,55 @@ async function apiGet(p) { const r = await fetch(BASE + p); if (!r.ok) throw new
   assert(await page.evaluate(() => !!document.querySelector('#noteContent img')), 'immagine persistita dopo reload');
   assert(await page.evaluate(() => /<(b|strong)[^>]*>\s*Buongiorno/i.test(document.querySelector('#noteContent').innerHTML)), 'formattazione persistita dopo reload');
 
+  console.log('5b. Cancellare un vecchio tratto con la gomma e una vecchia scritta');
+  notes = await apiGet('/api/sessions/' + sid + '/notes');
+  assert(notes.strokes.length === 1, 'dopo il reload c’è un vecchio tratto da cancellare');
+  await page.click('#btnDocPen');
+  await page.waitForSelector('#docPenBar:not([hidden])');
+  await page.click('#docPenEraser');
+  assert((await page.locator('#docPenEraser').getAttribute('aria-pressed')) === 'true', 'gomma del Documento attiva');
+  const oldStroke = notes.strokes[0];
+  const oldPoint = oldStroke.points[Math.floor(oldStroke.points.length / 2)];
+  await page.locator('#noteCanvas').scrollIntoViewIfNeeded();
+  const dbox = await page.locator('#noteCanvas').boundingBox();
+  const ex = dbox.x + oldPoint[0] * (dbox.width / 900), ey = dbox.y + oldPoint[1] * (dbox.width / 900);
+  await page.mouse.move(ex, ey);
+  await page.mouse.down();
+  await page.mouse.move(ex + 5, ey + 5, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  notes = await apiGet('/api/sessions/' + sid + '/notes');
+  console.log('   strokes dopo gomma:', notes.strokes.length);
+  assert(notes.strokes.length === 0, 'la gomma cancella il vecchio tratto dopo il reload');
+  assert(notes.html.includes('Appunto aggiunto a mano'), 'la gomma non tocca il testo');
+  await page.click('#btnDocPen');
+  await page.waitForFunction(() => document.querySelector('#noteContent')?.getAttribute('contenteditable') === 'true');
+  const selectedOldText = await page.evaluate(() => {
+    const root = document.querySelector('#noteContent');
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const needle = 'Appunto aggiunto a mano.';
+      const at = node.nodeValue.indexOf(needle);
+      if (at >= 0) {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + needle.length);
+        const sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(range);
+        document.dispatchEvent(new Event('selectionchange'));
+        return true;
+      }
+    }
+    return false;
+  });
+  assert(selectedOldText, 'vecchia frase selezionata nel Documento');
+  await page.click('#btnDocDeleteSelection');
+  await page.waitForTimeout(900);
+  notes = await apiGet('/api/sessions/' + sid + '/notes');
+  assert(!notes.html.includes('Appunto aggiunto a mano'), 'Elimina selezione cancella la vecchia scritta');
+  assert(notes.html.includes('Buongiorno'), 'il resto del documento resta');
+
   console.log('6. PDF: rendering pagina, penna, evidenziatore, nota di testo');
   await page.click('.stab:has-text("PDF")');
   await page.waitForSelector('#pdfImage');
@@ -194,6 +243,29 @@ async function apiGet(p) { const r = await fetch(BASE + p); if (!r.ok) throw new
   assert((await page.locator('.pdf-text-note .ptn-text').innerText()).includes('Ricordare la fase luminosa'), 'nota di testo ancora presente tornando a pagina 1');
   await page.evaluate(() => { document.querySelector('#main').scrollTop = 0; });
   await page.screenshot({ path: path.join(SHOTS, '13-pdf-view.png') });
+
+  console.log('6b. PDF: cancellare un vecchio tratto con gomma e una nota');
+  pnotes = await apiGet('/api/sessions/' + sid + '/pdf_notes');
+  assert(pnotes.pages['1'].strokes.length === 1 && pnotes.pages['1'].texts.length === 1, 'su pagina 1 ci sono tratto e nota');
+  await page.locator('#pdfCanvas').scrollIntoViewIfNeeded();
+  const pboxErase = await page.locator('#pdfCanvas').boundingBox();
+  const pstroke = pnotes.pages['1'].strokes[0];
+  const pmid = pstroke.points[Math.floor(pstroke.points.length / 2)];
+  const pex = pboxErase.x + pmid[0] * pboxErase.width, pey = pboxErase.y + pmid[1] * pboxErase.height;
+  await page.click('[data-pdf-tool="eraser"]');
+  assert((await page.locator('[data-pdf-tool="eraser"]').getAttribute('aria-pressed')) === 'true', 'gomma del PDF attiva');
+  await page.mouse.move(pex, pey);
+  await page.mouse.down();
+  await page.mouse.move(pex + 5, pey + 5, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  pnotes = await apiGet('/api/sessions/' + sid + '/pdf_notes');
+  assert(pnotes.pages['1'].strokes.length === 0, 'la gomma PDF cancella il vecchio tratto');
+  assert(pnotes.pages['1'].texts.length === 1, 'la gomma PDF non tocca le note di testo');
+  await page.locator('.pdf-text-note .ptn-del').click();
+  await page.waitForTimeout(800);
+  pnotes = await apiGet('/api/sessions/' + sid + '/pdf_notes');
+  assert((((pnotes.pages || {})['1'] || {}).texts || []).length === 0, 'la × cancella la vecchia nota PDF');
 
   console.log('7. Rimozione e ri-allegato PDF');
   await page.click('#btnPdfRemove');

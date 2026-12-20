@@ -37,7 +37,7 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h)
-        assert h["version"] == "1.20.0"
+        assert h["version"] == "1.21.0"
         meta = c.get("/api/meta").json()
         hw = meta["hardware"]
         print("hw:", hw["cpu_name"], "| thread", hw["threads"], "| RAM", hw["ram_total_gb"], "| GPU", [g["name"] for g in hw["gpus"]], "| rec", hw["recommended"])

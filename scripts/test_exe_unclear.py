@@ -49,7 +49,7 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h)
-        assert h["version"] == "1.20.0"
+        assert h["version"] == "1.21.0"
         r = c.post(f"/api/sessions/{SID}/unclear", json={"segment": 1})
         assert r.status_code == 200, r.text[:300]
         point = r.json()["point"]

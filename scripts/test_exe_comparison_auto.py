@@ -51,7 +51,7 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h)
-        assert h["version"] == "1.20.0"
+        assert h["version"] == "1.21.0"
         with open(ROOT / "testdata" / "slide_di_prova.pdf", "rb") as fh:
             r = c.post(f"/api/sessions/{SID}/pdf", files={"file": ("slide_di_prova.pdf", fh, "application/pdf")})
         assert r.status_code == 200, r.text[:300]

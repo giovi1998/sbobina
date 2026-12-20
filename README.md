@@ -107,6 +107,11 @@ Le dispense, gli schemi e gli altri esempi derivati da registrazioni reali sono 
 - Nella scheda **Studio** c’è **Prepara tutto** (`POST /api/sessions/{id}/prepare`): se mancano i tag, aggiunge **tag suggeriti** localmente dalla trascrizione; se c’è un PDF e non esiste già un confronto, genera il **confronto automatico**; riporta i conteggi di Punti chiave, domande ed esercizi già disponibili. Non sovrascrive tag o confronti esistenti e non chiama un modello AI. API `POST /api/sessions/{id}/prepare`, moduli `app/tagging.py` e `app/prepare.py`. Test: `test_prepare_api.py`, `ui_prepare_all_flow.cjs`.
 - I tag automatici sono euristici e modificabili; il testo completo della preparazione si aggiorna al ricaricamento della scheda Studio.
 
+### Come usare l’AI dalla UI
+
+- **Prepara tutto** (scheda Studio) è una preparazione **locale**: tag, confronto se c’è un PDF, Punti chiave, domande ed esercizi sono euristiche già presenti in Sbobina. Una nota visibile nella scheda Studio lo ricorda.
+- **AI generativa**: scheda **Trascrizione** → **Esporta** → **Contesto per AI**. Scarichi un Markdown con istruzioni, trascrizione con tempi, documento e PDF; lo carichi nel tuo assistente AI. Nessun dato lascia il PC finché non lo fai tu. Sbobina non ha un pulsante che chiama automaticamente un LLM né un provider/chiave configurato.
+
 ### Schema vivo (durante la registrazione)
 
 - Nella vista **Dal vivo**, durante una registrazione, sopra la trascrizione compare il pannello **Schema vivo**: «titoli e definizioni, mentre la lezione cresce». Si aggiorna man mano che arrivano le frasi definitive e l’anteprima.
@@ -134,9 +139,9 @@ Le dispense, gli schemi e gli altri esempi derivati da registrazioni reali sono 
 
 Ogni audio genera anche un **documento**: nella scheda **Documento** trovi la sbobina in un foglio bianco, pronta da correggere, integrare e personalizzare.
 
-- **Testo**: stili (Paragrafo, Titolo 1/2/3, Citazione), grassetto, corsivo, sottolineato, barrato, elenchi puntati e numerati, colore del testo, evidenziatore, «Pulisci formattazione».
+- **Testo**: stili (Paragrafo, Titolo 1/2/3, Citazione), grassetto, corsivo, sottolineato, barrato, elenchi puntati e numerati, colore del testo, evidenziatore, «Pulisci formattazione» (che non cancella il contenuto). Per cancellare una scritta o un’immagine: selezionala e usa **Elimina selezione** (oppure Backspace/Canc).
 - **Immagini**: pulsante «Immagine», trascinamento di un file sul documento oppure incolla da appunti. Le immagini vengono salvate con la sbobina e ricompaiono dopo il riavvio.
-- **Penna**: modalità penna con 6 inchiostri e spessore regolabile; scrivi a mano sul foglio con mouse, touch o penna digitale. «Annulla tratto» e «Pulisci penna».
+- **Penna**: modalità penna con 6 inchiostri e spessore regolabile; scrivi a mano sul foglio con mouse, touch o penna digitale. **Gomma**: passa sopra un tratto per cancellare solo quello, anche se è vecchio o viene dopo un riavvio. «Annulla tratto» cancella l’ultimo tratto; «Pulisci penna» li cancella tutti.
 - **Salvataggio automatico** (stato «Salvato ✓» in alto a destra, oppure Ctrl+S): il documento e i tratti sono salvati in `notes.json` e `assets\` dentro la cartella dell'audio.
 - Si parte dal testo generato e lo si modifica: la vista **Trascrizione** resta la copia originale con i tempi, quindi puoi sempre riascoltare il punto esatto.
 
@@ -145,7 +150,8 @@ Ogni audio genera anche un **documento**: nella scheda **Documento** trovi la sb
 
 - Puoi allegare un **PDF** direttamente dalla home, insieme all'audio («Allega anche un PDF · facoltativo»), oppure aggiungerlo in seguito dalla scheda **PDF** di una sbobina.
 - Il PDF viene mostrato pagina per pagina (pagina precedente/successiva, anche con ← →), con strumenti per annotarlo:
-  **Penna** (inchiostro colorato), **Evidenzia**, **Nuova nota** (riquadro di testo dove clicchi), **Annulla tratto**, **Pulisci pagina** e **Rimuovi PDF**.
+  **Penna** (inchiostro colorato), **Evidenzia**, **Gomma**, **Nuova nota** (riquadro di testo dove clicchi), **Annulla tratto**, **Pulisci pagina** e **Rimuovi PDF**.
+- **Gomma** sul PDF cancella i tratti che sfiori (e non le note di testo). Per cancellare una singola nota si usa la **×** accanto al testo; «Pulisci pagina» cancella tratti e note di quella pagina.
 - Tutte le annotazioni sono salvate automaticamente e separate per pagina; restano anche dopo il riavvio.
 - Il PDF originale non viene modificato: le annotazioni sono un livello a parte, salvato nella cartella della sbobina.
 
@@ -262,7 +268,7 @@ Nessuna di queste funzioni è attiva oggi: non ci sono account, server online, u
 \* Misure effettuate su questa macchina con CPU a 8 thread, precisione `int8`. La velocità dipende dal processore e dalla durata dell'audio.
 I modelli girano su CPU (nessuna GPU richiesta). Su questa macchina il modello Medium è già nella cache di Hugging Face, quindi viene mostrato come disponibile; su un PC pulito Sbobina proporrà di scaricarlo.
 
-## Limiti noti (versione 1.20.0)
+## Limiti noti (versione 1.21.0)
 
 - La trascrizione è automatica: possono esserci errori di ortografia o nomi propri sbagliati (aiuta il campo «Parole e nomi che contano»; un modello più grande è più preciso).
 - La correzione del testo si può fare direttamente nella **Trascrizione** (Modifica trascrizione): i tempi delle parole della frase vengono ridistribuiti. Il **Documento** resta un foglio separato e modificabile.
@@ -363,7 +369,7 @@ python -m venv .venv
 | `scripts/test_exe_backend.py` | pacchetto `dist\Sbobina\Sbobina.exe`: avvio, modelli inclusi, upload MP4, export, elimina |
 | `scripts/ui_exe_flow.cjs` (+ `launch_exe_window.py`) | finestra reale del pacchetto: upload MP4, sessione, riproduzione, chiusura = uscita dell'exe |
 | `scripts/test_workspace_api.py` | hardware e primo avvio, documento generato e salvato, immagini, PDF/rendering/annotazioni, upload audio+PDF, PDF non valido |
-| `scripts/ui_workspace_flow.cjs` | UI v1.1: PDF scelto dalla home, upload insieme all'audio, editor (digitazione, grassetto, titolo, immagine, penna, undo, reload), PDF (penna, evidenziatore, nota, pagine, rimozione, ri-allegato) |
+| `scripts/ui_workspace_flow.cjs` | UI v1.1–v1.21: PDF dalla home, editor (digitazione, grassetto, titolo, immagine, penna, undo, reload), PDF (penna, evidenziatore, nota, pagine, rimozione, ri-allegato); v1.21: gomma su vecchi tratti e PDF, Elimina selezione, × nota |
 | `scripts/test_org_insights_cli.py` | v1.2: materia/tag e filtri/facets, Punti chiave, contesto JSON/MD/outline con PDF, CLI list/context/schema/transcribe |
 | `scripts/ui_org_insights_flow.cjs` | UI v1.2: Punti chiave cliccabili, modale Materia e tag, persistenza, export Contesto per AI, filtri e raggruppamento libreria |
 | `scripts/test_audio_enhance.py` | v1.3: profili audio, normalizzazione/gate, impostazione `audio_enhance`, job, WAV migliorato |
@@ -389,7 +395,7 @@ python -m venv .venv
 | `scripts/test_chat_exam_api.py` | v1.17: chat locale con fonti e filtro; esame misto, rotazione, validazioni, determinismo |
 | `scripts/ui_chat_exam_flow.cjs` | UI v1.17: chat con fonti, filtro, nessun risultato; esame, consegna, correzione, nuova simulazione, tema scuro |
 | `scripts/test_prepare_api.py` | v1.20: Prepara tutto, tag suggeriti senza sovrascrittura, confronto con PDF, conteggi |
-| `scripts/ui_prepare_all_flow.cjs` | UI v1.20: Prepara tutto nella scheda Studio, tag automatici, riepilogo |
+| `scripts/ui_prepare_all_flow.cjs` | UI v1.20/v1.21: Prepara tutto nella scheda Studio, tag automatici, riepilogo, nota locale vs AI |
 | `scripts/ui_batch_flow.cjs` | UI v1.20: seleziona 3 file, coda sequenziale 1→2→3, apertura Libreria, audio Bilanciato |
 | `scripts/test_share_pack_api.py` | v1.18: export/import ZIP condiviso, note/schema/PDF, nuova sessione, validazioni e sicurezza |
 | `scripts/ui_share_pack_flow.cjs` | UI v1.18: Condividi pacchetto dalla sessione, import dalla Libreria, apertura, audio/note |

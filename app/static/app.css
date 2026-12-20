@@ -1197,6 +1197,7 @@ kbd {
 #noteCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; touch-action: none; }
 .note-sheet.pen-mode { cursor: crosshair; }
 .note-sheet.pen-mode #noteCanvas { pointer-events: auto; }
+.note-sheet.pen-mode.eraser-mode #noteCanvas { cursor: cell; }
 .note-sheet.pen-mode .note-content { user-select: none; -webkit-user-select: none; }
 .editor-hint { font-size: 11.5px; color: var(--muted); text-align: center; margin: 12px 0 0; line-height: 1.5; }
 
@@ -1230,6 +1231,7 @@ kbd {
 .pdf-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; pointer-events: none; }
 #pdfCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; touch-action: none; }
 .pdf-page.tool-pen #pdfCanvas, .pdf-page.tool-highlighter #pdfCanvas { pointer-events: auto; cursor: crosshair; }
+.pdf-page.tool-eraser #pdfCanvas { pointer-events: auto; cursor: cell; }
 .pdf-page.tool-text #pdfImage { cursor: text; }
 .pdf-text-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .pdf-text-note {
@@ -1816,6 +1818,15 @@ kbd {
 .study-tab.is-active { color: var(--ink); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-soft); }
 .study-tab .stab-count { font-size: 10px; font-weight: 800; color: var(--muted); background: var(--surface-3); border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
 .study-tabs .study-prepare { margin-left: auto; flex: none; white-space: nowrap; }
+.study-ai-note {
+  display: flex; align-items: flex-start; gap: 7px;
+  margin: -6px 0 16px; padding: 9px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2); color: var(--muted);
+  font-size: 11.5px; line-height: 1.5;
+}
+.study-ai-note .icon { flex: none; margin-top: 1px; }
+.study-ai-note strong { color: var(--ink-2); }
 .study-tab-panel { margin-top: 0; }
 .study-tab-empty { margin: 24px 0; padding: 32px 22px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 18px; color: var(--muted); }
 .study-tab-empty h2 { font-family: var(--font-display); font-size: 27px; color: var(--ink); margin: 0 0 6px; }

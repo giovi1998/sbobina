@@ -84,7 +84,7 @@ Invoke-WebRequest "$base/api/sessions/$id/context?format=md" -OutFile contesto.m
 
 ```json
 {
-  "app": "Sbobina", "version": "1.20.0",
+  "app": "Sbobina", "version": "1.21.0",
   "session": {"id": "...", "title": "...", "subject": "...", "tags": ["..."], "duration": 51.46, "language": "it"},
   "instructions": "Sei un assistente di studio. ...",
   "keypoints": [{"index": 3, "segments": [3, 4], "start": 20.7, "end": 26.6, "text": "...", "reasons": ["ricorda"]}],

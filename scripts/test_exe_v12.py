@@ -44,7 +44,7 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h)
-        assert h["version"] == "1.20.0"
+        assert h["version"] == "1.21.0"
         c.patch("/api/settings", json={"file_model": "base"})
         with open(ROOT / "testdata" / "formats" / "short2s.wav", "rb") as wf:
             r = c.post("/api/files/transcribe", files={"file": ("lezione_v12.wav", wf, "audio/wav")})

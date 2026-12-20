@@ -49,6 +49,8 @@ function seed() {
   await page.goto(BASE + '/#/session/' + SID + '/studio', { waitUntil: 'networkidle' });
   await page.waitForSelector('#btnPrepareAll');
   assert((await page.locator('#btnPrepareAll').innerText()).toLowerCase().includes('prepara tutto'), 'pulsante Prepara tutto nella scheda Studio');
+  const aiNote = await page.locator('.study-ai-note').innerText();
+  assert(aiNote.includes('senza un modello AI') && aiNote.includes('Contesto per AI'), 'nota Studio: Prepara tutto è locale, l’AI si usa da Esporta → Contesto per AI');
   const before = await page.evaluate(() => ({ tags: state.sessionView.session.tags || [], kp: document.querySelectorAll('.kp-item').length }));
   console.log('   prima:', JSON.stringify(before));
   assert(before.tags.length === 0, 'la sbobina di prova parte senza tag');

@@ -38,7 +38,7 @@ def main() -> int:
             time.sleep(0.4)
         h = c.get("/api/health").json()
         print("health:", h["version"])
-        assert h["version"] == "1.20.0"
+        assert h["version"] == "1.21.0"
         assert c.get("/api/live/nope/schema").status_code == 404
         r = c.post("/api/live/start", json={"title": "Schema vivo nel pacchetto", "language": "it", "model": "base"})
         assert r.status_code == 200, r.text[:300]
